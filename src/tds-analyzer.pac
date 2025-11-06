@@ -50,7 +50,7 @@ flow TDS_Flow(is_orig: bool) {
                                         is_orig(),
                                         ${header.command}
                                         );
-            }
+          }
 
         return true;
         %}
@@ -86,6 +86,31 @@ flow TDS_Flow(is_orig: bool) {
 
         return true;
         %}
+
+    function tds_login(login: TDS_LOGIN): bool %{
+        if(::tds_login) {
+            connection()->zeek_analyzer()->AnalyzerConfirmation();
+            zeek::BifEvent::enqueue_tds_login(connection()->zeek_analyzer(),
+                                                  connection()->zeek_analyzer()->Conn(),
+                                                  to_stringval(${login.data_71.username}),
+                                                  to_stringval(${login.data_71.password})
+                                                  );
+            }
+
+        return true;
+        %}
+
+    function tds_response(response: TDS_RESPONSE): bool %{
+        if(::tds_response) {
+            connection()->zeek_analyzer()->AnalyzerConfirmation();
+            zeek::BifEvent::enqueue_tds_response(connection()->zeek_analyzer(),
+                                                  connection()->zeek_analyzer()->Conn(),
+                                                  to_stringval(${response.tokens})
+                                                  );
+            }
+
+        return true;
+        %}
     };
 
 refine typeattr TDS += &let {
@@ -98,4 +123,12 @@ refine typeattr TDS_RPC += &let {
 
 refine typeattr TDS_SQL_BATCH += &let {
     tds_sql_batch: bool = $context.flow.tds_sql_batch(this);
+    };
+
+refine typeattr TDS_LOGIN += &let {
+    tds_login: bool = $context.flow.tds_login(this);
+    };
+
+refine typeattr TDS_RESPONSE += &let {
+    tds_response: bool = $context.flow.tds_response(this);
     };

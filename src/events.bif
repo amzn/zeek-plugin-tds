@@ -8,7 +8,7 @@
 ## is_orig: True if this reflects originator-side activity.
 ## command: uint16 of either request/response
 ## index: index# of the packet.
-## 
+##
 event tds%(c: connection, is_orig: bool,
             command: count
             %);
@@ -20,7 +20,7 @@ event tds%(c: connection, is_orig: bool,
 ## is_orig: True if this reflects originator-side activity.
 ## product_name: product name.
 ## serial_number: serial number.
-## 
+##
 event tds_rpc%(c: connection, is_orig: bool,
                 procedure_name: string,
                 parameters: string
@@ -33,8 +33,25 @@ event tds_rpc%(c: connection, is_orig: bool,
 ## is_orig: True if this reflects originator-side activity.
 ## product_name: product name.
 ## serial_number: serial number.
-## 
+##
 event tds_sql_batch%(c: connection, is_orig: bool,
                     header_type: count,
                     query: string
                     %);
+
+#################################
+## Generated for the login info #
+#################################
+## c: The connection the TDS communication is part of.
+## username: username.
+## password: password.
+##
+event tds_login%(c: connection, username: string, hashed_password: string%);
+
+####################################
+## Generated for the response info #
+####################################
+## c: The connection the TDS communication is part of.
+## tokens: byte string of the values in the response.
+##
+event tds_response%(c: connection, tokens: string%);
