@@ -119,6 +119,8 @@ event tds_rpc(c: connection, is_orig: bool,
         local param_type: count=0;
         local param_data: string;
         local param_len: count=0;
+        local max_len: count=0;
+        local chunk_len: count=0;
         while (param_index < params_size) {
             param_len = bytestring_to_count(parameters[param_index])*2;
             param_index += 1;
@@ -178,14 +180,35 @@ event tds_rpc(c: connection, is_orig: bool,
                     break;
                 case 0xa7, ##! VarChar
                     0xe7: ##! NVarChar
+                    max_len = bytestring_to_count(parameters[param_index:param_index+2], T);
                     param_index += 2; ##! max length
                     param_index += 5; ##! collation
-                    param_len = bytestring_to_count(parameters[param_index:param_index+2], T);
-                    param_index += 2;
-                    ##! NULL is 65535
-                    if (param_len > 0 && param_len < 65535) {
-                        param_data = subst_string(parameters[param_index:param_index+param_len], "\x00", "");
-                        param_index += param_len;
+                    if (max_len == 65535) {
+                        ##! PLP encoding for varchar(max)/nvarchar(max)
+                        if (parameters[param_index:param_index+8] == "\xff\xff\xff\xff\xff\xff\xff\xff") {
+                            ##! PLP_NULL
+                            param_index += 8;
+                            }
+                        else {
+                            param_index += 8; ##! PLP total length
+                            chunk_len = bytestring_to_count(parameters[param_index:param_index+4], T);
+                            param_index += 4;
+                            while (chunk_len > 0) {
+                                param_data += subst_string(parameters[param_index:param_index+chunk_len], "\x00", "");
+                                param_index += chunk_len;
+                                chunk_len = bytestring_to_count(parameters[param_index:param_index+4], T);
+                                param_index += 4;
+                                }
+                            }
+                        }
+                    else {
+                        param_len = bytestring_to_count(parameters[param_index:param_index+2], T);
+                        param_index += 2;
+                        ##! NULL is 65535
+                        if (param_len > 0 && param_len < 65535) {
+                            param_data = subst_string(parameters[param_index:param_index+param_len], "\x00", "");
+                            param_index += param_len;
+                            }
                         }
                     params[params_index] = fmt("%s=%s", param_name, param_data);
                     params_index += 1;
