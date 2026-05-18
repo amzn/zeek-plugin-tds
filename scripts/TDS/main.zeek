@@ -168,10 +168,14 @@ event tds_rpc(c: connection, is_orig: bool,
                             param_data = fmt("%f", bytestring_to_double(parameters[param_index:param_index+param_len]));
                             break;
                         default:
-                            if (param_index >= params_size) {
+                            if (param_index >= params_size || param_len == 0) {
                                 break;
                                 }
-                            param_data = fmt("%d", bytestring_to_count(parameters[param_index:param_index+param_len], T));
+                            if (param_len == 1 || param_len == 2 || param_len == 4 || param_len == 8) {
+                                param_data = fmt("%d", bytestring_to_count(parameters[param_index:param_index+param_len], T));
+                            } else {
+                                param_data = bytestring_to_hexstr(parameters[param_index:param_index+param_len]);
+                                }
                             break;
                         }
                     param_index += param_len;
